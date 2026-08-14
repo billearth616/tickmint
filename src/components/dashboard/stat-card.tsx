@@ -7,11 +7,13 @@ export function StatCard({
   value,
   icon: Icon,
   accent = false,
+  details,
 }: {
   label: string;
   value: string;
   icon: LucideIcon;
   accent?: boolean;
+  details?: string[];
 }) {
   return (
     <Card>
@@ -24,9 +26,12 @@ export function StatCard({
         >
           <Icon className="size-5" />
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-sm text-muted-foreground">{label}</p>
           <p className="text-2xl font-semibold tracking-tight">{value}</p>
+          {details && details.length > 0 && (
+            <p className="truncate text-xs text-muted-foreground">{details.join(" · ")}</p>
+          )}
         </div>
       </CardContent>
     </Card>

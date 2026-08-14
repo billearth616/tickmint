@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { formatMoney } from "@/lib/money";
 import type { InvoiceWithClient } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DownloadInvoiceButton } from "@/components/invoices/download-invoice-button";
+import { EmailInvoiceButton } from "@/components/invoices/email-invoice-button";
 
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline"> = {
   issued: "default",
@@ -62,7 +64,10 @@ export default async function InvoiceDetailPage({
             {invoice.due_date && ` · Due ${invoice.due_date}`}
           </p>
         </div>
-        <DownloadInvoiceButton invoice={invoice} />
+        <div className="flex gap-2">
+          <DownloadInvoiceButton invoice={invoice} />
+          <EmailInvoiceButton invoiceId={invoice.id} clientEmail={invoice.client?.email ?? null} />
+        </div>
       </div>
 
       <Card>
@@ -81,7 +86,7 @@ export default async function InvoiceDetailPage({
                 Total due
               </p>
               <p className="mt-1 text-3xl font-semibold tracking-tight">
-                ${invoice.total_amount.toFixed(2)}
+                {formatMoney(invoice.total_amount, invoice.currency)}
               </p>
             </div>
           </div>
@@ -104,18 +109,23 @@ export default async function InvoiceDetailPage({
                   <TableCell className="text-muted-foreground">{line.date}</TableCell>
                   <TableCell className="font-medium">{line.project_name}</TableCell>
                   <TableCell className="text-muted-foreground">
-                    {Math.floor(line.duration_minutes / 60)}h {line.duration_minutes % 60}m @ ${line.rate}/hr
+                    {Math.floor(line.duration_minutes / 60)}h {line.duration_minutes % 60}m @{" "}
+                    {formatMoney(line.rate, invoice.currency)}/hr
                   </TableCell>
                   <TableCell className="max-w-xs truncate text-muted-foreground">
                     {line.description || "—"}
                   </TableCell>
-                  <TableCell className="text-right font-medium">${line.line_total.toFixed(2)}</TableCell>
+                  <TableCell className="text-right font-medium">
+                    {formatMoney(line.line_total, invoice.currency)}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
           <div className="mt-4 flex justify-end border-t pt-4">
-            <p className="text-lg font-semibold">Total Due: ${invoice.total_amount.toFixed(2)}</p>
+            <p className="text-lg font-semibold">
+              Total Due: {formatMoney(invoice.total_amount, invoice.currency)}
+            </p>
           </div>
         </CardContent>
       </Card>

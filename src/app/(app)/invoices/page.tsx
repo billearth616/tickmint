@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FileText, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { formatMoney } from "@/lib/money";
 import type { InvoiceWithClient } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -68,7 +69,9 @@ export default async function InvoicesPage() {
                     <TableCell className="font-medium">{inv.invoice_number}</TableCell>
                     <TableCell className="text-muted-foreground">{inv.client?.name ?? "—"}</TableCell>
                     <TableCell className="text-muted-foreground">{inv.issue_date}</TableCell>
-                    <TableCell className="font-medium">${inv.total_amount.toFixed(2)}</TableCell>
+                    <TableCell className="font-medium">
+                      {formatMoney(inv.total_amount, inv.currency)}
+                    </TableCell>
                     <TableCell>
                       <Badge variant={STATUS_VARIANT[inv.status] ?? "default"} className="capitalize">
                         {inv.status}

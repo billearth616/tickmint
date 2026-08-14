@@ -12,6 +12,9 @@ time. Built as the CSCD 602 Advanced Software Engineering individual project (se
 - **Clients** — full CRUD with name, email, company, default billing rate
 - **Projects** — full CRUD, each linked to one client, with own billing rate and active/archived status
 - **Time entries** — log date, duration, and notes against a project; edit and delete; `is_billed` flag tracks invoicing
+- **Timer tracking** — start a timer from the projects or time-entries page; a live pill in the
+  header shows elapsed time; stopping converts it into a time entry in one DB transaction
+  (`stop_timer()`), with duration editable before saving
 - **Invoices** — select a client + unbilled entries, preview line items, then generate. A Postgres
   function (`generate_invoice`) freezes a **snapshot** of line items/rates into `snapshot_json`,
   marks the entries billed, and inserts the invoice **in one transaction** — later rate changes
@@ -98,6 +101,7 @@ supabase/
 | `clients` | name, email, company, default_rate |
 | `projects` | linked to a client, billing_rate, status |
 | `time_entries` | date, duration_minutes, description, is_billed, invoice_id |
+| `active_timers` | one running timer per user, project_id, started_at |
 | `invoices` | invoice_number, issue/due dates, status, total_amount, snapshot_json |
 
 All tables are scoped per user with RLS (`auth.uid() = user_id`) and cascade/restrict foreign

@@ -124,7 +124,7 @@ export function ProjectFormDialog({
             {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="billing_rate">Billing rate ($/hr)</Label>
+            <Label htmlFor="billing_rate">Billing rate (per hour)</Label>
             <Input
               id="billing_rate"
               type="number"

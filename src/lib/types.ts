@@ -5,6 +5,7 @@ export type Client = {
   email: string;
   company: string | null;
   default_rate: number;
+  currency: string;
   created_at: string;
 };
 
@@ -18,7 +19,9 @@ export type Project = {
   created_at: string;
 };
 
-export type ProjectWithClient = Project & { client: Pick<Client, "id" | "name"> | null };
+export type ProjectWithClient = Project & {
+  client: Pick<Client, "id" | "name" | "currency"> | null;
+};
 
 export type TimeEntry = {
   id: string;
@@ -34,8 +37,21 @@ export type TimeEntry = {
 
 export type TimeEntryWithProject = TimeEntry & {
   project: (Pick<Project, "id" | "name" | "billing_rate"> & {
-    client: Pick<Client, "id" | "name"> | null;
+    client: Pick<Client, "id" | "name" | "currency"> | null;
   }) | null;
+};
+
+export type ActiveTimer = {
+  id: string;
+  user_id: string;
+  project_id: string;
+  description: string | null;
+  started_at: string;
+  created_at: string;
+};
+
+export type ActiveTimerWithProject = ActiveTimer & {
+  project: Pick<Project, "id" | "name"> | null;
 };
 
 export type InvoiceLineItem = {
@@ -58,6 +74,7 @@ export type Invoice = {
   due_date: string | null;
   status: "issued" | "paid" | "void";
   total_amount: number;
+  currency: string;
   snapshot_json: InvoiceLineItem[];
   created_at: string;
 };

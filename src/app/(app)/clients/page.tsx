@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Users, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { formatMoney } from "@/lib/money";
 import type { Client } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -94,7 +95,7 @@ export default async function ClientsPage() {
                     </TableCell>
                     <TableCell className="text-muted-foreground">{c.company || "—"}</TableCell>
                     <TableCell className="text-muted-foreground">{c.email}</TableCell>
-                    <TableCell>${c.default_rate.toFixed(2)}/hr</TableCell>
+                    <TableCell>{formatMoney(c.default_rate, c.currency)}/hr</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <ClientFormDialog

@@ -1,9 +1,10 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { formatMoney } from "@/lib/money";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export type ChartDatum = { name: string; value: number };
+export type ChartDatum = { name: string; value: number; currency?: string };
 
 export function DashboardCharts({
   earningsByClient,
@@ -24,7 +25,11 @@ export function DashboardCharts({
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="name" tick={{ fontSize: 12 }} />
               <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip formatter={(v) => `$${Number(v).toFixed(2)}`} />
+              <Tooltip
+                formatter={(v, _name, item) =>
+                  formatMoney(Number(v), (item?.payload as ChartDatum | undefined)?.currency ?? "USD")
+                }
+              />
               <Bar dataKey="value" fill="var(--primary)" radius={4} />
             </BarChart>
           </ResponsiveContainer>

@@ -39,4 +39,23 @@ describe("clientSchema", () => {
       clientSchema.safeParse({ name: "Acme", email: "a@b.com", default_rate: -5 }).success
     ).toBe(false);
   });
+
+  it("defaults the currency to USD when omitted", () => {
+    const result = clientSchema.safeParse({ name: "Acme", email: "a@b.com", default_rate: 0 });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.currency).toBe("USD");
+    }
+  });
+
+  it("accepts a supported currency and rejects an unknown one", () => {
+    expect(
+      clientSchema.safeParse({ name: "Acme", email: "a@b.com", default_rate: 0, currency: "GHS" })
+        .success
+    ).toBe(true);
+    expect(
+      clientSchema.safeParse({ name: "Acme", email: "a@b.com", default_rate: 0, currency: "XXX" })
+        .success
+    ).toBe(false);
+  });
 });

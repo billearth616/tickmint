@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/table";
 import { EmptyState } from "@/components/layout/empty-state";
 import { invoiceTotal, lineTotal } from "@/lib/billing";
+import { formatMoney } from "@/lib/money";
 
 export function InvoiceGeneratorForm({
   clients,
@@ -71,6 +72,10 @@ export function InvoiceGeneratorForm({
       .filter((e) => selectedIds.has(e.id))
       .map((e) => ({ durationMinutes: e.duration_minutes, billingRate: e.project?.billing_rate ?? 0 }))
   );
+
+  // The preview uses the selected client's currency — the same currency
+  // generate_invoice() will freeze onto the invoice.
+  const currency = clients.find((c) => c.id === clientId)?.currency ?? "USD";
 
   const onGenerate = async () => {
     setSubmitting(true);
@@ -173,7 +178,7 @@ export function InvoiceGeneratorForm({
                       {e.description || "—"}
                     </TableCell>
                     <TableCell className="text-right font-medium">
-                      ${lineTotal(e.duration_minutes, e.project?.billing_rate ?? 0).toFixed(2)}
+                      {formatMoney(lineTotal(e.duration_minutes, e.project?.billing_rate ?? 0), currency)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -184,7 +189,7 @@ export function InvoiceGeneratorForm({
       )}
 
       <div className="flex items-center justify-between rounded-lg border bg-muted/40 px-4 py-3">
-        <p className="text-lg font-semibold">Total Due: ${total.toFixed(2)}</p>
+        <p className="text-lg font-semibold">Total Due: {formatMoney(total, currency)}</p>
         <Button onClick={onGenerate} disabled={submitting || selectedIds.size === 0}>
           <FileText /> {submitting ? "Generating..." : "Generate & View Invoice"}
         </Button>

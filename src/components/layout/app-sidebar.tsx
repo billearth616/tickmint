@@ -2,16 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  Users,
-  FolderKanban,
-  Clock,
-  FileText,
-  LogOut,
-  TicketCheck,
-} from "lucide-react";
+import { LogOut, TicketCheck } from "lucide-react";
 import { logout } from "@/lib/actions/auth";
+import { NAV_LINKS } from "@/components/layout/nav-links";
 import {
   Sidebar,
   SidebarContent,
@@ -24,14 +17,6 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-
-const NAV_LINKS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/clients", label: "Clients", icon: Users },
-  { href: "/projects", label: "Projects", icon: FolderKanban },
-  { href: "/time-entries", label: "Time Entries", icon: Clock },
-  { href: "/invoices", label: "Invoices", icon: FileText },
-];
 
 export function AppSidebar({ userEmail }: { userEmail: string }) {
   const pathname = usePathname();

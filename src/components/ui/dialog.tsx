@@ -12,7 +12,11 @@ function Dialog({ ...props }: DialogPrimitive.Root.Props) {
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
+  // When `render` is a Button, Base UI's prop merge picks `data-slot="button"`
+  // client-side but "dialog-trigger" during SSR — a harmless but real
+  // hydration mismatch. suppressHydrationWarning scopes the fix to just this
+  // attribute rather than masking other potential mismatches.
+  return <DialogPrimitive.Trigger data-slot="dialog-trigger" suppressHydrationWarning {...props} />
 }
 
 function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {

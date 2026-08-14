@@ -1,4 +1,4 @@
-import { Clock, Plus, CheckCircle2 } from "lucide-react";
+import { Clock, Plus, Play, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { ProjectWithClient, TimeEntryWithProject } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TimeEntryFormDialog } from "@/components/time-entries/time-entry-form-dialog";
 import { DeleteTimeEntryButton } from "@/components/time-entries/delete-time-entry-button";
+import { StartTimerDialog } from "@/components/timer/start-timer-dialog";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/layout/empty-state";
 
@@ -53,12 +54,26 @@ export default async function TimeEntriesPage() {
     />
   );
 
+  const headerActions = (
+    <div className="flex gap-2">
+      <StartTimerDialog
+        projects={projects}
+        trigger={
+          <Button variant="outline" disabled={projects.length === 0}>
+            <Play /> Start Timer
+          </Button>
+        }
+      />
+      {logTimeButton}
+    </div>
+  );
+
   return (
     <div>
       <PageHeader
         title="Time Entries"
         description="Every billable hour, ready to roll into an invoice."
-        action={logTimeButton}
+        action={headerActions}
       />
 
       {projects.length === 0 ? (

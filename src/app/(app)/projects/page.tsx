@@ -1,5 +1,6 @@
 import { FolderKanban, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { formatMoney } from "@/lib/money";
 import type { Client, ProjectWithClient } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ProjectFormDialog } from "@/components/projects/project-form-dialog";
 import { DeleteProjectButton } from "@/components/projects/delete-project-button";
+import { StartTimerButton } from "@/components/timer/start-timer-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/layout/empty-state";
 
@@ -23,7 +25,7 @@ export default async function ProjectsPage({
     (async () => {
       let query = supabase
         .from("projects")
-        .select("*, client:clients(id, name)")
+        .select("*, client:clients(id, name, currency)")
         .order("created_at", { ascending: false });
       if (clientFilter) query = query.eq("client_id", clientFilter);
       return query.returns<ProjectWithClient[]>();
@@ -91,7 +93,9 @@ export default async function ProjectsPage({
                   <TableRow key={p.id}>
                     <TableCell className="font-medium">{p.name}</TableCell>
                     <TableCell className="text-muted-foreground">{p.client?.name ?? "—"}</TableCell>
-                    <TableCell>${p.billing_rate.toFixed(2)}/hr</TableCell>
+                    <TableCell>
+                      {formatMoney(p.billing_rate, p.client?.currency ?? "USD")}/hr
+                    </TableCell>
                     <TableCell>
                       <Badge variant={p.status === "active" ? "default" : "secondary"} className="capitalize">
                         {p.status}
@@ -99,6 +103,9 @@ export default async function ProjectsPage({
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
+                        {p.status === "active" && (
+                          <StartTimerButton projectId={p.id} projectName={p.name} />
+                        )}
                         <ProjectFormDialog
                           clients={clients}
                           project={p}

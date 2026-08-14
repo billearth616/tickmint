@@ -14,6 +14,7 @@ create table public.clients (
   email text not null,
   company text,
   default_rate numeric(10, 2) not null default 0 check (default_rate >= 0),
+  currency text not null default 'USD' check (currency ~ '^[A-Z]{3}$'),
   created_at timestamptz not null default now()
 );
 
@@ -36,6 +37,7 @@ create table public.invoices (
   due_date date,
   status text not null default 'issued' check (status in ('issued', 'paid', 'void')),
   total_amount numeric(10, 2) not null default 0 check (total_amount >= 0),
+  currency text not null default 'USD' check (currency ~ '^[A-Z]{3}$'),
   snapshot_json jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   unique (user_id, invoice_number)
@@ -53,6 +55,16 @@ create table public.time_entries (
   created_at timestamptz not null default now()
 );
 
+create table public.active_timers (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  project_id uuid not null references public.projects (id) on delete cascade,
+  description text,
+  started_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  unique (user_id) -- one running timer per user
+);
+
 create index time_entries_project_id_idx on public.time_entries (project_id);
 create index time_entries_unbilled_idx on public.time_entries (user_id, is_billed) where is_billed = false;
 create index projects_client_id_idx on public.projects (client_id);
@@ -66,6 +78,7 @@ alter table public.clients enable row level security;
 alter table public.projects enable row level security;
 alter table public.time_entries enable row level security;
 alter table public.invoices enable row level security;
+alter table public.active_timers enable row level security;
 
 create policy "clients_owner_all" on public.clients
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
@@ -77,6 +90,9 @@ create policy "time_entries_owner_all" on public.time_entries
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 create policy "invoices_owner_all" on public.invoices
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy "active_timers_owner_all" on public.active_timers
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- ============================================================================
@@ -103,10 +119,22 @@ declare
   v_user_id uuid := auth.uid();
   v_snapshot jsonb;
   v_total numeric(10, 2);
+  v_currency text;
   v_invoice public.invoices;
 begin
   if v_user_id is null then
     raise exception 'Not authenticated';
+  end if;
+
+  -- Freeze the client's currency on the invoice so later currency edits on
+  -- the client never retroactively change an issued invoice.
+  select c.currency into v_currency
+  from public.clients c
+  where c.id = p_client_id
+    and c.user_id = v_user_id;
+
+  if not found then
+    raise exception 'Client not found';
   end if;
 
   -- Build the frozen snapshot from current project rates, locking the rows
@@ -144,8 +172,8 @@ begin
     raise exception 'No eligible unbilled time entries for this client/selection';
   end if;
 
-  insert into public.invoices (user_id, client_id, invoice_number, due_date, total_amount, snapshot_json)
-  values (v_user_id, p_client_id, p_invoice_number, p_due_date, v_total, v_snapshot)
+  insert into public.invoices (user_id, client_id, invoice_number, due_date, total_amount, currency, snapshot_json)
+  values (v_user_id, p_client_id, p_invoice_number, p_due_date, v_total, v_currency, v_snapshot)
   returning * into v_invoice;
 
   update public.time_entries
@@ -155,5 +183,73 @@ begin
     and is_billed = false;
 
   return v_invoice;
+end;
+$$;
+
+-- ============================================================================
+-- Timer tracking (Could-Have 1)
+--
+-- Stopping a running timer converts it into a time_entries row and removes the
+-- active_timers row. Like generate_invoice above, both steps happen inside one
+-- function call so a mid-flight failure can never leave a timer running while
+-- its entry was already created (which would double-count the time).
+-- SECURITY INVOKER → RLS still applies.
+-- ============================================================================
+
+create or replace function public.stop_timer(
+  p_timer_id uuid,
+  p_duration_minutes int default null,
+  p_description text default null
+)
+returns public.time_entries
+language plpgsql
+security invoker
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_timer public.active_timers;
+  v_duration int;
+  v_entry public.time_entries;
+begin
+  if v_user_id is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  -- Lock the timer row so a double-clicked stop can't create two entries.
+  select * into v_timer
+  from public.active_timers
+  where id = p_timer_id
+    and user_id = v_user_id
+  for update;
+
+  if not found then
+    raise exception 'Timer not found';
+  end if;
+
+  if p_duration_minutes is not null then
+    v_duration := p_duration_minutes;
+  else
+    -- Timers running for more than a day are treated as abandoned and
+    -- clamped to 24 hours (matches the UI's max entry duration).
+    v_duration := least(greatest(1, round(extract(epoch from (now() - v_timer.started_at)) / 60)::int), 1440);
+  end if;
+
+  if v_duration <= 0 or v_duration > 1440 then
+    raise exception 'Duration must be between 1 minute and 24 hours';
+  end if;
+
+  insert into public.time_entries (user_id, project_id, date, duration_minutes, description)
+  values (
+    v_user_id,
+    v_timer.project_id,
+    (v_timer.started_at at time zone 'utc')::date,
+    v_duration,
+    coalesce(p_description, v_timer.description)
+  )
+  returning * into v_entry;
+
+  delete from public.active_timers where id = v_timer.id;
+
+  return v_entry;
 end;
 $$;

@@ -1,4 +1,5 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
+import { formatMoney } from "@/lib/money";
 import type { InvoiceWithClient } from "@/lib/types";
 
 const styles = StyleSheet.create({
@@ -34,6 +35,7 @@ const styles = StyleSheet.create({
 });
 
 export function InvoicePdfDocument({ invoice }: { invoice: InvoiceWithClient }) {
+  const money = (amount: number) => formatMoney(amount, invoice.currency);
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -63,16 +65,17 @@ export function InvoicePdfDocument({ invoice }: { invoice: InvoiceWithClient }) 
               <Text style={styles.colDate}>{line.date}</Text>
               <Text style={styles.colProject}>{line.project_name}</Text>
               <Text style={styles.colDuration}>
-                {Math.floor(line.duration_minutes / 60)}h {line.duration_minutes % 60}m @ ${line.rate}/hr
+                {Math.floor(line.duration_minutes / 60)}h {line.duration_minutes % 60}m @{" "}
+                {money(line.rate)}/hr
               </Text>
               <Text style={styles.colDesc}>{line.description ?? ""}</Text>
-              <Text style={styles.colTotal}>${line.line_total.toFixed(2)}</Text>
+              <Text style={styles.colTotal}>{money(line.line_total)}</Text>
             </View>
           ))}
         </View>
 
         <View style={styles.totalRow}>
-          <Text>Total Due: ${invoice.total_amount.toFixed(2)}</Text>
+          <Text>Total Due: {money(invoice.total_amount)}</Text>
         </View>
       </Page>
     </Document>
