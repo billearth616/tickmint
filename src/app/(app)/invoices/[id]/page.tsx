@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DownloadInvoiceButton } from "@/components/invoices/download-invoice-button";
+import { InvoicePreviewDialog } from "@/components/invoices/invoice-preview-dialog";
 import { EmailInvoiceButton } from "@/components/invoices/email-invoice-button";
 
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline"> = {
@@ -65,7 +65,7 @@ export default async function InvoiceDetailPage({
           </p>
         </div>
         <div className="flex gap-2">
-          <DownloadInvoiceButton invoice={invoice} />
+          <InvoicePreviewDialog invoice={invoice} />
           <EmailInvoiceButton invoiceId={invoice.id} clientEmail={invoice.client?.email ?? null} />
         </div>
       </div>
