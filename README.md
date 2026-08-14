@@ -1,36 +1,124 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tickmint
 
-## Getting Started
+Freelancer Time & Invoice Tracker — track billable hours across clients and projects, watch
+earnings on a dashboard, and generate accurate, PDF-exportable invoices directly from tracked
+time. Built as the CSCD 602 Advanced Software Engineering individual project (see
+`SRS_Tickmint.md` and `System_Design_Tickmint.md` in the parent folder).
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Auth** — email + password via Supabase Auth; session cookie refreshed by `src/proxy.ts`,
+  which also gates the app (unauthenticated users are redirected to `/login`)
+- **Clients** — full CRUD with name, email, company, default billing rate
+- **Projects** — full CRUD, each linked to one client, with own billing rate and active/archived status
+- **Time entries** — log date, duration, and notes against a project; edit and delete; `is_billed` flag tracks invoicing
+- **Invoices** — select a client + unbilled entries, preview line items, then generate. A Postgres
+  function (`generate_invoice`) freezes a **snapshot** of line items/rates into `snapshot_json`,
+  marks the entries billed, and inserts the invoice **in one transaction** — later rate changes
+  never alter issued invoices and entries can never be double-billed
+- **PDF export** — client-side rendering with `@react-pdf/renderer` (no headless browser,
+  no serverless size/timeout concerns)
+- **Dashboard** — total hours, earnings, unbilled amount, charts by client and project,
+  filterable by client/project/date range
+- **Security** — row-level security on every table (`auth.uid() = user_id`); all input validated
+  with Zod on client and server
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router) + TypeScript |
+| Styling | Tailwind CSS 4 + shadcn/ui (Base UI primitives) |
+| Auth / DB | Supabase (Auth + Postgres + Row-Level Security) |
+| Forms | React Hook Form + Zod |
+| Charts | Recharts |
+| PDF | @react-pdf/renderer |
+| Deployment | Vercel (app) + Supabase Cloud (DB/Auth) |
+
+## Project structure
+
+```
+src/
+  app/
+    login/  register/          # auth pages
+    (app)/                     # authenticated area (gated by proxy.ts)
+      dashboard/  clients/  projects/  time-entries/
+      invoices/  invoices/new/  invoices/[id]/
+  components/
+    layout/                    # auth shell, sidebar, page header, empty state
+    dashboard/ clients/ projects/ time-entries/ invoices/
+    ui/                        # shadcn/ui primitives
+  lib/
+    actions/                   # server actions (auth, clients, projects, time-entries, invoices)
+    supabase/                  # browser + server clients
+    validation/                # Zod schemas
+  proxy.ts                     # session refresh + auth gate (Next.js 16's middleware)
+supabase/
+  schema.sql                   # tables, RLS policies, generate_invoice() function
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Getting started
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Prerequisites:** Node.js 20.19+ (22.x recommended), npm, and a Supabase project.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-## Learn More
+2. **Configure environment variables**
+   ```bash
+   cp .env.local.example .env.local
+   ```
+   Fill in both values from your Supabase project: **Project Settings → API**.
+   Use the bare project URL (no `/rest/v1/` suffix).
 
-To learn more about Next.js, take a look at the following resources:
+3. **Apply the database schema**
+   Open your Supabase project → **SQL Editor** → paste the contents of `supabase/schema.sql`
+   → Run. This creates the tables, indexes, RLS policies, and the `generate_invoice()` function.
+   (Re-running is safe — the function uses `create or replace`; tables are `create table`, so
+   run it only on a fresh database or drop tables first.)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. **Run the dev server**
+   ```bash
+   npm run dev
+   ```
+   Open http://localhost:3000 and register an account.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+> **Note on account registration:** Supabase enables email confirmation by default, so new
+> signups must click the emailed confirmation link before logging in. On the free tier the
+> built-in mailer is rate-limited (~2–3 emails/hour) — if the email doesn't arrive, confirm the
+> user manually: **Authentication → Users → ⋮ → Confirm user**. For local development you can
+> also disable **Authentication → Sign In / Providers → Email → Confirm email**.
 
-## Deploy on Vercel
+## Database schema
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Table | Purpose |
+|---|---|
+| `clients` | name, email, company, default_rate |
+| `projects` | linked to a client, billing_rate, status |
+| `time_entries` | date, duration_minutes, description, is_billed, invoice_id |
+| `invoices` | invoice_number, issue/due dates, status, total_amount, snapshot_json |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+All tables are scoped per user with RLS (`auth.uid() = user_id`) and cascade/restrict foreign
+keys per the ER diagram in `System_Design_Tickmint.md`. Invoices reference a frozen JSON
+snapshot of their line items — see the schema comments for the integrity rationale.
+
+## Deploying to Vercel
+
+1. Push this repo to GitHub and import it in Vercel (or use the Vercel CLI).
+2. Add the same two environment variables (`NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY`) under **Project → Settings → Environment Variables**.
+3. The database already lives in Supabase Cloud — no migration step on deploy, just make sure
+   `schema.sql` has been applied there.
+4. Deploy and verify the public URL: register → log in → create data → generate an invoice PDF.
+   The app must remain publicly accessible during the grading window (NFR4).
+
+## Scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the dev server (Turbopack) |
+| `npm run build` | Production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | ESLint |

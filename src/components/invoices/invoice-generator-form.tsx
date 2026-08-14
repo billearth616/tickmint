@@ -27,11 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { EmptyState } from "@/components/layout/empty-state";
-
-function lineTotal(entry: TimeEntryWithProject) {
-  const rate = entry.project?.billing_rate ?? 0;
-  return (entry.duration_minutes / 60) * rate;
-}
+import { invoiceTotal, lineTotal } from "@/lib/billing";
 
 export function InvoiceGeneratorForm({
   clients,
@@ -70,9 +66,11 @@ export function InvoiceGeneratorForm({
     });
   };
 
-  const total = clientEntries
-    .filter((e) => selectedIds.has(e.id))
-    .reduce((sum, e) => sum + lineTotal(e), 0);
+  const total = invoiceTotal(
+    clientEntries
+      .filter((e) => selectedIds.has(e.id))
+      .map((e) => ({ durationMinutes: e.duration_minutes, billingRate: e.project?.billing_rate ?? 0 }))
+  );
 
   const onGenerate = async () => {
     setSubmitting(true);
@@ -174,7 +172,9 @@ export function InvoiceGeneratorForm({
                     <TableCell className="max-w-xs truncate text-muted-foreground">
                       {e.description || "—"}
                     </TableCell>
-                    <TableCell className="text-right font-medium">${lineTotal(e).toFixed(2)}</TableCell>
+                    <TableCell className="text-right font-medium">
+                      ${lineTotal(e.duration_minutes, e.project?.billing_rate ?? 0).toFixed(2)}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
