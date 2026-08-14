@@ -1,10 +1,14 @@
+import { Clock, Plus, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { ProjectWithClient, TimeEntryWithProject } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TimeEntryFormDialog } from "@/components/time-entries/time-entry-form-dialog";
 import { DeleteTimeEntryButton } from "@/components/time-entries/delete-time-entry-button";
+import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/layout/empty-state";
 
 function formatDuration(minutes: number) {
   const h = Math.floor(minutes / 60);
@@ -38,62 +42,94 @@ export default async function TimeEntriesPage() {
     );
   }
 
+  const logTimeButton = (
+    <TimeEntryFormDialog
+      projects={projects}
+      trigger={
+        <Button disabled={projects.length === 0}>
+          <Plus /> Log Time
+        </Button>
+      }
+    />
+  );
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Time Entries</h1>
-        <TimeEntryFormDialog
-          projects={projects}
-          trigger={<Button disabled={projects.length === 0}>+ Log Time</Button>}
-        />
-      </div>
+    <div>
+      <PageHeader
+        title="Time Entries"
+        description="Every billable hour, ready to roll into an invoice."
+        action={logTimeButton}
+      />
 
       {projects.length === 0 ? (
-        <p className="text-muted-foreground">Add an active project first before logging time.</p>
+        <EmptyState
+          icon={Clock}
+          title="Add an active project first"
+          description="Time entries need a project to log against."
+        />
       ) : entries.length === 0 ? (
-        <p className="text-muted-foreground">No time entries yet.</p>
+        <EmptyState
+          icon={Clock}
+          title="No time entries yet"
+          description="Log your first block of billable time to start building an invoice."
+          action={logTimeButton}
+        />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Client</TableHead>
-              <TableHead>Project</TableHead>
-              <TableHead>Duration</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {entries.map((e) => (
-              <TableRow key={e.id}>
-                <TableCell>{e.date}</TableCell>
-                <TableCell>{e.project?.client?.name ?? "—"}</TableCell>
-                <TableCell>{e.project?.name ?? "—"}</TableCell>
-                <TableCell>{formatDuration(e.duration_minutes)}</TableCell>
-                <TableCell className="max-w-xs truncate">{e.description ?? "—"}</TableCell>
-                <TableCell>
-                  <Badge variant={e.is_billed ? "secondary" : "default"}>
-                    {e.is_billed ? "Billed" : "Unbilled"}
-                  </Badge>
-                </TableCell>
-                <TableCell className="flex justify-end gap-2">
-                  {!e.is_billed && (
-                    <>
-                      <TimeEntryFormDialog
-                        projects={projects}
-                        entry={e}
-                        trigger={<Button variant="ghost" size="sm">Edit</Button>}
-                      />
-                      <DeleteTimeEntryButton id={e.id} />
-                    </>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <Card className="py-0">
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Client</TableHead>
+                  <TableHead>Project</TableHead>
+                  <TableHead>Duration</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {entries.map((e) => (
+                  <TableRow key={e.id}>
+                    <TableCell className="text-muted-foreground">{e.date}</TableCell>
+                    <TableCell>{e.project?.client?.name ?? "—"}</TableCell>
+                    <TableCell className="font-medium">{e.project?.name ?? "—"}</TableCell>
+                    <TableCell>{formatDuration(e.duration_minutes)}</TableCell>
+                    <TableCell className="max-w-xs truncate text-muted-foreground">
+                      {e.description || "—"}
+                    </TableCell>
+                    <TableCell>
+                      {e.is_billed ? (
+                        <Badge variant="secondary" className="gap-1">
+                          <CheckCircle2 className="size-3" /> Billed
+                        </Badge>
+                      ) : (
+                        <Badge className="gap-1">Unbilled</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {!e.is_billed && (
+                        <div className="flex justify-end gap-1">
+                          <TimeEntryFormDialog
+                            projects={projects}
+                            entry={e}
+                            trigger={
+                              <Button variant="ghost" size="sm">
+                                Edit
+                              </Button>
+                            }
+                          />
+                          <DeleteTimeEntryButton id={e.id} />
+                        </div>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

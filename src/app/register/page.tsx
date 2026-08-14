@@ -6,16 +6,18 @@ import { register } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AuthShell } from "@/components/layout/auth-shell";
 
 export default function RegisterPage() {
   const [state, formAction, pending] = useActionState(register, null);
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <AuthShell>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Create your Tickmint account</CardTitle>
+          <CardTitle className="text-xl">Create your account</CardTitle>
+          <CardDescription>Start tracking billable time in under a minute.</CardDescription>
         </CardHeader>
         <CardContent>
           <form action={formAction} className="space-y-4">
@@ -35,18 +37,19 @@ export default function RegisterPage() {
               />
             </div>
             {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
+            {state?.message && <p className="text-sm text-muted-foreground">{state.message}</p>}
             <Button type="submit" className="w-full" disabled={pending}>
               {pending ? "Creating account..." : "Register"}
             </Button>
           </form>
           <p className="mt-4 text-center text-sm text-muted-foreground">
             Already have an account?{" "}
-            <Link href="/login" className="underline">
+            <Link href="/login" className="font-medium text-primary hover:underline">
               Log in
             </Link>
           </p>
         </CardContent>
       </Card>
-    </div>
+    </AuthShell>
   );
 }

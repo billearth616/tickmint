@@ -44,7 +44,11 @@ export function DashboardFilters({
         <Label>Client</Label>
         <Select value={client} onValueChange={(v) => update("client", v)}>
           <SelectTrigger className="w-40">
-            <SelectValue />
+            <SelectValue>
+              {(value: string) =>
+                value === "all" ? "All clients" : clients.find((c) => c.id === value)?.name
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All clients</SelectItem>
@@ -60,7 +64,11 @@ export function DashboardFilters({
         <Label>Project</Label>
         <Select value={project} onValueChange={(v) => update("project", v)}>
           <SelectTrigger className="w-40">
-            <SelectValue />
+            <SelectValue>
+              {(value: string) =>
+                value === "all" ? "All projects" : visibleProjects.find((p) => p.id === value)?.name
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All projects</SelectItem>

@@ -111,26 +111,34 @@ begin
 
   -- Build the frozen snapshot from current project rates, locking the rows
   -- so a concurrent rate change or double-generation can't race this read.
+  -- The lock (FOR UPDATE) has to sit in its own non-aggregate query — Postgres
+  -- rejects FOR UPDATE combined with aggregate functions in the same SELECT —
+  -- so it's isolated in this CTE and the aggregation reads from that result.
+  with locked_entries as (
+    select te.id, te.project_id, te.date, te.duration_minutes, te.description,
+           p.name as project_name, p.billing_rate
+    from public.time_entries te
+    join public.projects p on p.id = te.project_id
+    where te.id = any(p_entry_ids)
+      and te.user_id = v_user_id
+      and te.is_billed = false
+      and p.client_id = p_client_id
+    for update of te
+  )
   select
     coalesce(jsonb_agg(jsonb_build_object(
-      'time_entry_id', te.id,
-      'project_id', te.project_id,
-      'project_name', p.name,
-      'date', te.date,
-      'duration_minutes', te.duration_minutes,
-      'description', te.description,
-      'rate', p.billing_rate,
-      'line_total', round((te.duration_minutes / 60.0) * p.billing_rate, 2)
+      'time_entry_id', id,
+      'project_id', project_id,
+      'project_name', project_name,
+      'date', date,
+      'duration_minutes', duration_minutes,
+      'description', description,
+      'rate', billing_rate,
+      'line_total', round((duration_minutes / 60.0) * billing_rate, 2)
     )), '[]'::jsonb),
-    coalesce(sum(round((te.duration_minutes / 60.0) * p.billing_rate, 2)), 0)
+    coalesce(sum(round((duration_minutes / 60.0) * billing_rate, 2)), 0)
   into v_snapshot, v_total
-  from public.time_entries te
-  join public.projects p on p.id = te.project_id
-  where te.id = any(p_entry_ids)
-    and te.user_id = v_user_id
-    and te.is_billed = false
-    and p.client_id = p_client_id
-  for update of te;
+  from locked_entries;
 
   if jsonb_array_length(v_snapshot) = 0 then
     raise exception 'No eligible unbilled time entries for this client/selection';

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { loginSchema, registerSchema } from "@/lib/validation/auth";
 
-export type AuthActionState = { error: string } | null;
+export type AuthActionState = { error: string; message?: undefined } | { message: string; error?: undefined } | null;
 
 export async function login(
   _prevState: AuthActionState,
@@ -40,9 +40,17 @@ export async function register(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp(parsed.data);
+  const { data, error } = await supabase.auth.signUp(parsed.data);
   if (error) {
     return { error: error.message };
+  }
+
+  // With email confirmation enabled (Supabase's default), signUp succeeds
+  // but returns no session until the user clicks the confirmation link —
+  // redirecting to /dashboard here would just bounce off proxy.ts's auth
+  // gate back to /login with no explanation.
+  if (!data.session) {
+    return { message: "Check your email to confirm your account, then log in." };
   }
 
   redirect("/dashboard");

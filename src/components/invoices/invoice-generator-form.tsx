@@ -3,12 +3,14 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { FileText } from "lucide-react";
 import { generateInvoice } from "@/lib/actions/invoices";
 import type { Client, TimeEntryWithProject } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -24,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { EmptyState } from "@/components/layout/empty-state";
 
 function lineTotal(entry: TimeEntryWithProject) {
   const rate = entry.project?.billing_rate ?? 0;
@@ -91,18 +94,24 @@ export function InvoiceGeneratorForm({
   };
 
   if (clients.length === 0) {
-    return <p className="text-muted-foreground">No unbilled time entries to invoice yet.</p>;
+    return (
+      <EmptyState
+        icon={FileText}
+        title="Nothing to invoice yet"
+        description="Log some unbilled time against a client's project first."
+      />
+    );
   }
 
   return (
     <div className="space-y-6">
       <Card>
-        <CardContent className="grid gap-4 pt-6 sm:grid-cols-3">
+        <CardContent className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-2">
             <Label>Client</Label>
             <Select value={clientId} onValueChange={handleClientChange}>
               <SelectTrigger className="w-full">
-                <SelectValue />
+                <SelectValue>{(value: string) => clients.find((c) => c.id === value)?.name}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {clients.map((c) => (
@@ -129,46 +138,55 @@ export function InvoiceGeneratorForm({
       </Card>
 
       {clientEntries.length === 0 ? (
-        <p className="text-muted-foreground">No unbilled time entries for this client.</p>
+        <EmptyState
+          icon={FileText}
+          title="No unbilled time for this client"
+          description="Log time against one of their projects, or pick a different client above."
+        />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-10"></TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Project</TableHead>
-              <TableHead>Duration</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="text-right">Line Total</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {clientEntries.map((e) => (
-              <TableRow key={e.id}>
-                <TableCell>
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.has(e.id)}
-                    onChange={() => toggleEntry(e.id)}
-                  />
-                </TableCell>
-                <TableCell>{e.date}</TableCell>
-                <TableCell>{e.project?.name}</TableCell>
-                <TableCell>
-                  {Math.floor(e.duration_minutes / 60)}h {e.duration_minutes % 60}m
-                </TableCell>
-                <TableCell className="max-w-xs truncate">{e.description ?? "—"}</TableCell>
-                <TableCell className="text-right">${lineTotal(e).toFixed(2)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <Card className="py-0">
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10"></TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Project</TableHead>
+                  <TableHead>Duration</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead className="text-right">Line Total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {clientEntries.map((e) => (
+                  <TableRow key={e.id}>
+                    <TableCell>
+                      <Checkbox
+                        checked={selectedIds.has(e.id)}
+                        onCheckedChange={() => toggleEntry(e.id)}
+                      />
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{e.date}</TableCell>
+                    <TableCell className="font-medium">{e.project?.name}</TableCell>
+                    <TableCell>
+                      {Math.floor(e.duration_minutes / 60)}h {e.duration_minutes % 60}m
+                    </TableCell>
+                    <TableCell className="max-w-xs truncate text-muted-foreground">
+                      {e.description || "—"}
+                    </TableCell>
+                    <TableCell className="text-right font-medium">${lineTotal(e).toFixed(2)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       )}
 
-      <div className="flex items-center justify-between border-t pt-4">
+      <div className="flex items-center justify-between rounded-lg border bg-muted/40 px-4 py-3">
         <p className="text-lg font-semibold">Total Due: ${total.toFixed(2)}</p>
         <Button onClick={onGenerate} disabled={submitting || selectedIds.size === 0}>
-          {submitting ? "Generating..." : "Generate & View Invoice"}
+          <FileText /> {submitting ? "Generating..." : "Generate & View Invoice"}
         </Button>
       </div>
     </div>

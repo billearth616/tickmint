@@ -1,8 +1,11 @@
+import { Clock, DollarSign, Receipt, BarChart3 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Client, ProjectWithClient, TimeEntryWithProject } from "@/lib/types";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DashboardFilters } from "@/components/dashboard/dashboard-filters";
 import { DashboardCharts, type ChartDatum } from "@/components/dashboard/dashboard-charts";
+import { StatCard } from "@/components/dashboard/stat-card";
+import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/layout/empty-state";
 
 export default async function DashboardPage({
   searchParams,
@@ -49,6 +52,9 @@ export default async function DashboardPage({
     (sum, e) => sum + (e.duration_minutes / 60) * (e.project?.billing_rate ?? 0),
     0
   );
+  const unbilledAmount = entries
+    .filter((e) => !e.is_billed)
+    .reduce((sum, e) => sum + (e.duration_minutes / 60) * (e.project?.billing_rate ?? 0), 0);
 
   const earningsByClientMap = new Map<string, number>();
   const hoursByProjectMap = new Map<string, number>();
@@ -64,26 +70,26 @@ export default async function DashboardPage({
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
+      <PageHeader title="Dashboard" description="Your hours and earnings, at a glance." />
       <DashboardFilters clients={clients} projects={projects} />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Total Hours</CardTitle>
-          </CardHeader>
-          <CardContent className="text-3xl font-bold">{totalHours.toFixed(1)}h</CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Total Earnings</CardTitle>
-          </CardHeader>
-          <CardContent className="text-3xl font-bold">${totalEarnings.toFixed(2)}</CardContent>
-        </Card>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard label="Total Hours" value={`${totalHours.toFixed(1)}h`} icon={Clock} />
+        <StatCard
+          label="Total Earnings"
+          value={`$${totalEarnings.toFixed(2)}`}
+          icon={DollarSign}
+          accent
+        />
+        <StatCard label="Unbilled" value={`$${unbilledAmount.toFixed(2)}`} icon={Receipt} />
       </div>
 
       {entries.length === 0 ? (
-        <p className="text-muted-foreground">No time entries match these filters.</p>
+        <EmptyState
+          icon={BarChart3}
+          title="Nothing to show yet"
+          description="No time entries match these filters. Log some time or widen the date range."
+        />
       ) : (
         <DashboardCharts earningsByClient={earningsByClient} hoursByProject={hoursByProject} />
       )}

@@ -1,6 +1,9 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Client, TimeEntryWithProject } from "@/lib/types";
 import { InvoiceGeneratorForm } from "@/components/invoices/invoice-generator-form";
+import { PageHeader } from "@/components/layout/page-header";
 
 export default async function NewInvoicePage() {
   const supabase = await createClient();
@@ -35,8 +38,14 @@ export default async function NewInvoicePage() {
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">New Invoice</h1>
+    <div>
+      <Link
+        href="/invoices"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="size-3.5" /> Back to invoices
+      </Link>
+      <PageHeader title="New Invoice" description="Pick a client and the unbilled time to include." />
       <InvoiceGeneratorForm clients={clients} unbilledEntries={unbilledEntries} />
     </div>
   );

@@ -106,7 +106,13 @@ export function TimeEntryFormDialog({
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select a project" />
+                    <SelectValue placeholder="Select a project">
+                      {(value: string) => {
+                        const p = projects.find((pr) => pr.id === value);
+                        if (!p) return value;
+                        return p.client?.name ? `${p.client.name} — ${p.name}` : p.name;
+                      }}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {projects.map((p) => (
