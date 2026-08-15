@@ -71,7 +71,9 @@ export function StartTimerDialog({
             <Label>Project</Label>
             <Select value={projectId} onValueChange={(value) => setProjectId(value ?? "")}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select a project" />
+                <SelectValue placeholder="Select a project">
+                  {(value: string) => projects.find((p) => p.id === value)?.name}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {projects.map((p) => (
